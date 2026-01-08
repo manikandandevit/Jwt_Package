@@ -1,0 +1,233 @@
+{% load json_filter %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome - JWT Token Details</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 18px;
+        }
+        
+        .logout-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 25px;
+            background: #dc3545;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .token-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .token-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .token-part {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .token-part h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .token-part pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .token-display {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .info-box p {
+            color: #1976D2;
+            margin: 5px 0;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Welcome, {{ user.username }}! 🎉</h1>
+            <p>Your JWT Authentication was successful</p>
+            <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+        </div>
+        
+        <div class="grid">
+            <!-- Access Token Section -->
+            <div class="token-section">
+                <h2>🔑 Access Token</h2>
+                
+                {% if access_token_data %}
+                <div class="token-part">
+                    <h3>Header</h3>
+                    <pre>{{ access_token_data.header|json_pretty }}</pre>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Payload</h3>
+                    <pre>{{ access_token_data.payload|json_pretty }}</pre>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Signature</h3>
+                    <div class="token-display">{{ access_token_data.signature }}</div>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Full Access Token</h3>
+                    <div class="token-display">{{ access_token }}</div>
+                </div>
+                
+                <div class="info-box">
+                    <p><strong>Token Type:</strong> Access Token</p>
+                    <p><strong>Lifetime:</strong> 15 minutes</p>
+                    <p><strong>Algorithm:</strong> HS256</p>
+                </div>
+                {% else %}
+                <p>Unable to decode access token</p>
+                {% endif %}
+            </div>
+            
+            <!-- Refresh Token Section -->
+            <div class="token-section">
+                <h2>🔄 Refresh Token</h2>
+                
+                {% if refresh_token_data %}
+                <div class="token-part">
+                    <h3>Header</h3>
+                    <pre>{{ refresh_token_data.header|json_pretty }}</pre>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Payload</h3>
+                    <pre>{{ refresh_token_data.payload|json_pretty }}</pre>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Signature</h3>
+                    <div class="token-display">{{ refresh_token_data.signature }}</div>
+                </div>
+                
+                <div class="token-part">
+                    <h3>Full Refresh Token</h3>
+                    <div class="token-display">{{ refresh_token }}</div>
+                </div>
+                
+                <div class="info-box">
+                    <p><strong>Token Type:</strong> Refresh Token</p>
+                    <p><strong>Lifetime:</strong> 7 days</p>
+                    <p><strong>Algorithm:</strong> HS256</p>
+                </div>
+                {% else %}
+                <p>Unable to decode refresh token</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- JWT Structure Explanation -->
+        <div class="token-section">
+            <h2>📚 JWT Structure Explained</h2>
+            <div class="info-box">
+                <p><strong>Header:</strong> Contains metadata about the token (algorithm type, token type)</p>
+                <p><strong>Payload:</strong> Contains the claims (user data, expiration time, etc.)</p>
+                <p><strong>Signature:</strong> Cryptographic signature to verify token authenticity</p>
+                <p><strong>Format:</strong> header.payload.signature (all base64url encoded)</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

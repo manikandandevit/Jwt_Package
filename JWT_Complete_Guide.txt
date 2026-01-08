@@ -1,0 +1,764 @@
+================================================================================
+                    JWT AUTHENTICATION - COMPLETE GUIDE
+                    Definitions, Examples & Code Implementation
+================================================================================
+
+1. WHAT IS JWT AUTHENTICATION?
+================================================================================
+
+JWT (JSON Web Token) is a way to securely transmit information between client 
+and server. It is widely used for stateless authentication.
+
+KEY CONCEPTS:
+-------------
+✓ Stateless: Server doesn't need to store session data
+✓ Self-contained: Token contains all necessary information
+✓ Secure: Uses cryptographic signatures to prevent tampering
+✓ Standard: RFC 7519 standard for secure information exchange
+
+WHY USE JWT?
+------------
+1. Scalability: No need for server-side session storage
+2. Cross-domain: Works across different domains
+3. Mobile-friendly: Perfect for mobile app authentication
+4. Microservices: Ideal for distributed systems
+
+REAL-WORLD EXAMPLE:
+-------------------
+When you login to a banking app:
+1. Enter username and password
+2. Server validates credentials
+3. Server generates JWT token
+4. Client stores token (localStorage/cookie)
+5. Client sends token with every request
+6. Server validates token and grants access
+
+
+================================================================================
+2. JWT STRUCTURE - THE THREE PARTS
+================================================================================
+
+A JWT has 3 parts separated by dots: HEADER.PAYLOAD.SIGNATURE
+
+Example Token:
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImpvaG4iLCJleHAiOjE3MDAwMDAwMDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+
+Breaking it down:
+-----------------
+Part 1: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9          (HEADER - Base64 encoded)
+Part 2: eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImpvaG4i...   (PAYLOAD - Base64 encoded)
+Part 3: SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c   (SIGNATURE - Base64 encoded)
+
+
+2.1 HEADER
+----------
+Specifies token type and algorithm used for signing.
+
+Structure:
+{
+    "alg": "HS256",    // Algorithm used (HMAC SHA256)
+    "typ": "JWT"       // Token type
+}
+
+Decoded Example:
+{
+    "alg": "HS256",
+    "typ": "JWT"
+}
+
+Common Algorithms:
+- HS256: HMAC with SHA-256 (symmetric)
+- HS384: HMAC with SHA-384 (symmetric)
+- HS512: HMAC with SHA-512 (symmetric)
+- RS256: RSA with SHA-256 (asymmetric)
+- ES256: ECDSA with SHA-256 (asymmetric)
+
+
+2.2 PAYLOAD
+-----------
+Contains data like user_id or other claims (statements about the entity).
+
+Structure:
+{
+    "user_id": 1,
+    "username": "john",
+    "email": "john@example.com",
+    "exp": 1700000000,        // Expiration time (Unix timestamp)
+    "iat": 1699990000,        // Issued at time
+    "nbf": 1699990000,        // Not before time
+    "iss": "banking-app",     // Issuer
+    "aud": "users",           // Audience
+    "jti": "unique-token-id"  // JWT ID
+}
+
+Standard Claims (Registered Claims):
+- iss (issuer): Who issued the token
+- sub (subject): Subject of the token (usually user ID)
+- aud (audience): Who the token is intended for
+- exp (expiration): Token expiration time
+- nbf (not before): Token not valid before this time
+- iat (issued at): When the token was issued
+- jti (JWT ID): Unique identifier for the token
+
+Custom Claims Example:
+{
+    "user_id": 1,
+    "username": "john",
+    "role": "customer",
+    "account_number": "ACC123456",
+    "exp": 1700000000
+}
+
+
+2.3 SIGNATURE
+-------------
+Signature is a cryptographic seal added to the JWT to ensure the token is 
+genuine and not tampered with.
+
+How it's created:
+-----------------
+signature = HMACSHA256(
+    base64UrlEncode(header) + "." + base64UrlEncode(payload),
+    secret_key
+)
+
+Process:
+1. Take the encoded header
+2. Take the encoded payload
+3. Concatenate them with a dot: header.payload
+4. Apply the algorithm (e.g., HS256) with a secret key
+5. The result is the signature
+
+Why it's secure:
+----------------
+✓ If someone modifies the payload, the signature won't match
+✓ Only someone with the secret key can create a valid signature
+✓ Server can verify token authenticity without database lookup
+
+
+================================================================================
+3. CRYPTOGRAPHIC CONCEPTS
+================================================================================
+
+3.1 HMAC (Hash-based Message Authentication Code)
+-------------------------------------------------
+HMAC = Hash-based Message Authentication Code
+
+➡️ Used for symmetric signing (same secret key)
+
+How it works:
+-------------
+HMAC uses a cryptographic hash function (like SHA-256) combined with a secret key.
+
+Formula:
+HMAC(key, message) = H((key ⊕ opad) || H((key ⊕ ipad) || message))
+
+Where:
+- H = Hash function (SHA-256, SHA-384, SHA-512)
+- opad = Outer padding constant
+- ipad = Inner padding constant
+- || = Concatenation
+
+Example:
+--------
+Secret Key: "my-secret-key"
+Message: "header.payload"
+HMAC-SHA256 Result: "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+
+Characteristics:
+- Same input + same key = same output
+- Different input or key = completely different output
+- One-way function (cannot reverse)
+
+
+3.2 RS (RSA - Rivest–Shamir–Adleman)
+-------------------------------------
+RS = RSA (Rivest–Shamir–Adleman)
+
+➡️ Used for asymmetric signing (public/private key pair)
+
+How it works:
+-------------
+Uses a pair of keys:
+- Private Key: Used to SIGN the token (kept secret)
+- Public Key: Used to VERIFY the token (can be shared)
+
+Process:
+1. Server signs token with PRIVATE key
+2. Server sends token to client
+3. Client sends token back with requests
+4. Server verifies token with PUBLIC key
+
+Advantages:
+- More secure for distributed systems
+- Public key can be shared without security risk
+- Private key never leaves the server
+
+Example Algorithms:
+- RS256: RSA with SHA-256
+- RS384: RSA with SHA-384
+- RS512: RSA with SHA-512
+
+
+3.3 SHA (Secure Hash Algorithm)
+--------------------------------
+SHA = Secure Hash Algorithm
+
+➡️ Used for hashing data
+
+Common Variants:
+- SHA-256: 256-bit hash (32 bytes)
+- SHA-384: 384-bit hash (48 bytes)
+- SHA-512: 512-bit hash (64 bytes)
+
+Characteristics:
+- One-way function (cannot be reversed)
+- Deterministic (same input = same output)
+- Avalanche effect (small change = completely different output)
+- Fixed output length
+
+Example:
+--------
+Input: "password123"
+SHA-256 Output: "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+
+Input: "password124" (one character changed)
+SHA-256 Output: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+(Completely different!)
+
+
+================================================================================
+4. PASSWORD HASHING IN AUTHENTICATION
+================================================================================
+
+4.1 REGISTER TIME - Password Storage
+-------------------------------------
+When user registers, password is NEVER stored in plain text.
+
+Process:
+--------
+User Input: "MyPassword123"
+         ↓
+    SHA256 Hash
+         ↓
+Stored in DB: "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+
+Code Example (Python):
+----------------------
+import hashlib
+
+def hash_password(password):
+    """Hash password using SHA-256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+# Register
+user_password = "MyPassword123"
+hashed_password = hash_password(user_password)
+# Store hashed_password in database
+
+Database Storage:
+-----------------
+Users Table:
++----+----------+--------------------------------------------------------------+
+| id | username | password_hash                                                |
++----+----------+--------------------------------------------------------------+
+| 1  | john     | ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d... |
++----+----------+--------------------------------------------------------------+
+
+
+4.2 LOGIN TIME - Password Verification
+---------------------------------------
+When user logs in, entered password is hashed and compared with stored hash.
+
+Process:
+--------
+User Input: "MyPassword123"
+         ↓
+    SHA256 Hash
+         ↓
+Hash Result: "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+         ↓
+Compare with DB hash
+         ↓
+Match? → Login Success
+No Match? → Login Failed
+
+Code Example (Python):
+----------------------
+import hashlib
+
+def verify_password(entered_password, stored_hash):
+    """Verify password by comparing hashes"""
+    entered_hash = hashlib.sha256(entered_password.encode()).hexdigest()
+    return entered_hash == stored_hash
+
+# Login
+entered_password = "MyPassword123"
+stored_hash = "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+
+if verify_password(entered_password, stored_hash):
+    print("Login successful!")
+    # Generate JWT token
+else:
+    print("Invalid password!")
+
+
+IMPORTANT SECURITY NOTES:
+-------------------------
+⚠️ SHA-256 alone is NOT recommended for passwords in production!
+✅ Use bcrypt, Argon2, or PBKDF2 with salt for password hashing
+✅ Salt adds randomness and prevents rainbow table attacks
+
+Better Approach (Production):
+------------------------------
+import bcrypt
+
+# Register
+password = "MyPassword123"
+salt = bcrypt.gensalt()
+hashed = bcrypt.hashpw(password.encode(), salt)
+# Store hashed in database
+
+# Login
+entered_password = "MyPassword123"
+stored_hash = "..."  # From database
+if bcrypt.checkpw(entered_password.encode(), stored_hash):
+    # Login successful
+
+
+================================================================================
+5. COMPLETE JWT AUTHENTICATION FLOW
+================================================================================
+
+5.1 REGISTRATION FLOW
+---------------------
+1. User fills registration form
+   - Username: "john"
+   - Email: "john@example.com"
+   - Password: "MyPassword123"
+
+2. Server receives data
+   - Validates input (length, format, etc.)
+   - Checks if username/email already exists
+
+3. Password hashing
+   - Password: "MyPassword123"
+   - Hash: SHA256("MyPassword123")
+   - Result: "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+
+4. Store in database
+   - Username: "john"
+   - Email: "john@example.com"
+   - Password Hash: "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f"
+
+5. Return success message
+   - "Registration successful! Please login."
+
+
+5.2 LOGIN FLOW
+--------------
+1. User enters credentials
+   - Username: "john"
+   - Password: "MyPassword123"
+
+2. Server receives credentials
+   - Looks up user by username in database
+
+3. Password verification
+   - Entered: "MyPassword123"
+   - Hash entered password: SHA256("MyPassword123")
+   - Compare with stored hash from database
+   - Match? → Continue
+   - No match? → Return error
+
+4. Generate JWT tokens
+   - Access Token (short-lived, 15 minutes)
+   - Refresh Token (long-lived, 7 days)
+
+5. Create JWT payload
+   {
+       "user_id": 1,
+       "username": "john",
+       "exp": 1700000000,
+       "iat": 1699990000
+   }
+
+6. Sign token
+   - Header: {"alg": "HS256", "typ": "JWT"}
+   - Payload: {user data}
+   - Signature: HMACSHA256(header.payload, secret_key)
+
+7. Return tokens to client
+   - Access Token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+   - Refresh Token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+8. Client stores tokens
+   - localStorage, sessionStorage, or httpOnly cookie
+
+9. Client uses tokens
+   - Send access token in Authorization header
+   - Format: "Authorization: Bearer <token>"
+
+
+5.3 REQUEST AUTHENTICATION FLOW
+---------------------------------
+1. Client makes request
+   - GET /api/user/profile
+   - Header: "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+2. Server receives request
+   - Extracts token from Authorization header
+   - Validates token signature
+   - Checks expiration time
+   - Verifies user exists
+
+3. Token validation
+   - Decode header: {"alg": "HS256", "typ": "JWT"}
+   - Decode payload: {user_id: 1, username: "john", exp: 1700000000}
+   - Verify signature: HMACSHA256(header.payload, secret_key) == signature
+   - Check expiration: exp > current_time
+
+4. Grant access
+   - Token valid? → Process request
+   - Token invalid/expired? → Return 401 Unauthorized
+
+
+5.4 TOKEN REFRESH FLOW
+-----------------------
+1. Access token expires (after 15 minutes)
+
+2. Client sends refresh token
+   - POST /api/token/refresh
+   - Body: {"refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
+
+3. Server validates refresh token
+   - Check signature
+   - Check expiration
+   - Verify token hasn't been blacklisted
+
+4. Generate new access token
+   - Create new payload with updated expiration
+   - Sign with secret key
+   - Return new access token
+
+5. Client updates token
+   - Replace old access token with new one
+
+
+================================================================================
+6. CODE IMPLEMENTATION EXAMPLES
+================================================================================
+
+6.1 JWT TOKEN GENERATION (Python)
+-----------------------------------
+import jwt
+import datetime
+from datetime import timedelta
+
+# Secret key (should be in environment variable in production)
+SECRET_KEY = "your-secret-key-here"
+
+def generate_access_token(user_id, username):
+    """Generate JWT access token"""
+    
+    # Token expiration (15 minutes from now)
+    expiration = datetime.datetime.utcnow() + timedelta(minutes=15)
+    
+    # Payload
+    payload = {
+        'user_id': user_id,
+        'username': username,
+        'exp': expiration,
+        'iat': datetime.datetime.utcnow(),
+        'type': 'access'
+    }
+    
+    # Generate token
+    token = jwt.encode(payload, SECRET_KEY, algorithm='HS256')
+    
+    return token
+
+def generate_refresh_token(user_id, username):
+    """Generate JWT refresh token"""
+    
+    # Token expiration (7 days from now)
+    expiration = datetime.datetime.utcnow() + timedelta(days=7)
+    
+    # Payload
+    payload = {
+        'user_id': user_id,
+        'username': username,
+        'exp': expiration,
+        'iat': datetime.datetime.utcnow(),
+        'type': 'refresh'
+    }
+    
+    # Generate token
+    token = jwt.encode(payload, SECRET_KEY, algorithm='HS256')
+    
+    return token
+
+# Usage
+access_token = generate_access_token(user_id=1, username="john")
+refresh_token = generate_refresh_token(user_id=1, username="john")
+
+print(f"Access Token: {access_token}")
+print(f"Refresh Token: {refresh_token}")
+
+
+6.2 JWT TOKEN VERIFICATION (Python)
+-------------------------------------
+import jwt
+from datetime import datetime
+
+SECRET_KEY = "your-secret-key-here"
+
+def verify_token(token):
+    """Verify JWT token"""
+    try:
+        # Decode and verify token
+        payload = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])
+        
+        # Check expiration
+        exp = payload.get('exp')
+        if exp and datetime.utcfromtimestamp(exp) < datetime.utcnow():
+            return None, "Token expired"
+        
+        return payload, None
+    except jwt.ExpiredSignatureError:
+        return None, "Token expired"
+    except jwt.InvalidTokenError:
+        return None, "Invalid token"
+
+# Usage
+token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+payload, error = verify_token(token)
+
+if payload:
+    print(f"Token valid! User ID: {payload['user_id']}")
+else:
+    print(f"Token invalid: {error}")
+
+
+6.3 DECODE JWT TOKEN PARTS (Python)
+-------------------------------------
+import jwt
+import base64
+import json
+
+def decode_jwt_parts(token):
+    """Decode JWT token into header, payload, and signature"""
+    
+    # Split token into parts
+    parts = token.split('.')
+    if len(parts) != 3:
+        return None
+    
+    header_encoded = parts[0]
+    payload_encoded = parts[1]
+    signature = parts[2]
+    
+    # Decode header
+    header_padding = 4 - len(header_encoded) % 4
+    if header_padding != 4:
+        header_encoded += '=' * header_padding
+    header_json = base64.urlsafe_b64decode(header_encoded)
+    header = json.loads(header_json)
+    
+    # Decode payload
+    payload_padding = 4 - len(payload_encoded) % 4
+    if payload_padding != 4:
+        payload_encoded += '=' * payload_padding
+    payload_json = base64.urlsafe_b64decode(payload_encoded)
+    payload = json.loads(payload_json)
+    
+    return {
+        'header': header,
+        'payload': payload,
+        'signature': signature,
+        'header_encoded': parts[0],
+        'payload_encoded': parts[1]
+    }
+
+# Usage
+token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImpvaG4iLCJleHAiOjE3MDAwMDAwMDB9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+parts = decode_jwt_parts(token)
+
+print("Header:", json.dumps(parts['header'], indent=2))
+print("Payload:", json.dumps(parts['payload'], indent=2))
+print("Signature:", parts['signature'])
+
+
+6.4 PASSWORD HASHING (Python)
+-------------------------------
+import hashlib
+
+def hash_password(password):
+    """Hash password using SHA-256"""
+    return hashlib.sha256(password.encode('utf-8')).hexdigest()
+
+def verify_password(password, stored_hash):
+    """Verify password against stored hash"""
+    password_hash = hashlib.sha256(password.encode('utf-8')).hexdigest()
+    return password_hash == stored_hash
+
+# Register
+password = "MyPassword123"
+hashed = hash_password(password)
+print(f"Password: {password}")
+print(f"Hashed: {hashed}")
+
+# Login
+entered_password = "MyPassword123"
+if verify_password(entered_password, hashed):
+    print("Password correct!")
+else:
+    print("Password incorrect!")
+
+
+6.5 COMPLETE AUTHENTICATION EXAMPLE (Django)
+---------------------------------------------
+# views.py
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
+from rest_framework_simplejwt.tokens import RefreshToken
+import hashlib
+
+def register_user(request):
+    """User registration"""
+    username = request.POST.get('username')
+    email = request.POST.get('email')
+    password = request.POST.get('password')
+    
+    # Hash password
+    password_hash = hashlib.sha256(password.encode()).hexdigest()
+    
+    # Create user
+    user = User.objects.create_user(
+        username=username,
+        email=email,
+        password=password  # Django handles hashing automatically
+    )
+    
+    return {"message": "User registered successfully"}
+
+def login_user(request):
+    """User login with JWT"""
+    username = request.POST.get('username')
+    password = request.POST.get('password')
+    
+    # Authenticate user
+    user = authenticate(username=username, password=password)
+    
+    if user:
+        # Generate JWT tokens
+        refresh = RefreshToken.for_user(user)
+        
+        return {
+            'access_token': str(refresh.access_token),
+            'refresh_token': str(refresh),
+            'user_id': user.id,
+            'username': user.username
+        }
+    else:
+        return {"error": "Invalid credentials"}
+
+
+================================================================================
+7. SECURITY BEST PRACTICES
+================================================================================
+
+✓ Use HTTPS in production (tokens transmitted securely)
+✓ Store secret key in environment variables
+✓ Use short expiration times for access tokens (15 minutes)
+✓ Use refresh tokens for long-term authentication
+✓ Implement token blacklisting for logout
+✓ Validate token on every request
+✓ Use strong secret keys (minimum 256 bits)
+✓ Never expose secret keys in client-side code
+✓ Implement rate limiting to prevent brute force
+✓ Use secure password hashing (bcrypt, Argon2)
+✓ Add salt to password hashing
+✓ Implement CSRF protection
+✓ Use httpOnly cookies for token storage when possible
+✓ Validate all user input
+✓ Implement account lockout after failed attempts
+
+
+================================================================================
+8. COMMON JWT ATTACKS AND PREVENTIONS
+================================================================================
+
+1. TOKEN THEFT
+   Attack: Stealing token from localStorage/cookies
+   Prevention: Use httpOnly cookies, implement token rotation
+
+2. TOKEN REPLAY
+   Attack: Reusing expired or stolen tokens
+   Prevention: Short expiration times, token blacklisting
+
+3. ALGORITHM CONFUSION
+   Attack: Changing algorithm to "none" or weak algorithm
+   Prevention: Always specify algorithm in verification
+
+4. SIGNATURE VERIFICATION BYPASS
+   Attack: Modifying payload without updating signature
+   Prevention: Always verify signature, use strong secret keys
+
+5. EXPIRATION BYPASS
+   Attack: Modifying expiration time in payload
+   Prevention: Verify signature (prevents payload modification)
+
+
+================================================================================
+9. JWT VS SESSION-BASED AUTHENTICATION
+================================================================================
+
+JWT AUTHENTICATION:
+-------------------
+✓ Stateless (no server-side storage)
+✓ Scalable (works across multiple servers)
+✓ Mobile-friendly
+✓ Cross-domain support
+✗ Cannot revoke tokens easily
+✗ Larger token size
+✗ Token stored on client (security risk)
+
+SESSION-BASED AUTHENTICATION:
+-----------------------------
+✓ Easy to revoke (delete session)
+✓ Smaller cookie size
+✓ Server-side control
+✗ Requires server-side storage
+✗ Not scalable across servers
+✗ Requires sticky sessions or shared storage
+
+
+================================================================================
+10. SUMMARY
+================================================================================
+
+JWT Authentication is a powerful, stateless authentication method that:
+- Uses three parts: Header.Payload.Signature
+- Employs cryptographic algorithms (HMAC, RSA, SHA)
+- Hashes passwords for secure storage
+- Provides secure token-based authentication
+- Is widely used in modern web and mobile applications
+
+Key Takeaways:
+--------------
+1. JWT = Header + Payload + Signature
+2. Header contains algorithm and token type
+3. Payload contains user claims and data
+4. Signature ensures token authenticity
+5. Passwords are hashed (SHA-256) before storage
+6. Tokens are verified on every request
+7. Use short expiration for access tokens
+8. Use refresh tokens for long-term sessions
+9. Always verify token signature
+10. Follow security best practices
+
+================================================================================
+END OF GUIDE
+================================================================================
+
